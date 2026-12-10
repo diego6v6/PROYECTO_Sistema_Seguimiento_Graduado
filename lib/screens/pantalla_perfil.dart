@@ -204,6 +204,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // VALIDAR AÑOS
     // ==========================================================
 
+    if (_anioIngresoController.text.trim().isNotEmpty && anioIngreso == null) {
+      _mostrarMensaje('El año de ingreso debe ser un número válido.',
+          esError: true);
+      return;
+    }
+
+    if (_anioEgresoController.text.trim().isNotEmpty && anioEgreso == null) {
+      _mostrarMensaje('El año de egreso debe ser un número válido.',
+          esError: true);
+      return;
+    }
+
+    if (_anioTitulacionController.text.trim().isNotEmpty &&
+        anioTitulacion == null) {
+      _mostrarMensaje('El año de titulación debe ser un número válido.',
+          esError: true);
+      return;
+    }
+
     if (anioIngreso != null && anioIngreso < 1900) {
       _mostrarMensaje(
         'El año de ingreso debe ser igual o mayor a 1900.',
@@ -263,20 +282,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : _telefonoController.text.trim(),
       }).eq('id', user.id);
 
-      // ========================================================
-      // COMPROBAR SI EXISTE EL GRADUADO
-      // ========================================================
-
-      final graduadoExiste = await _supabase
-          .from('graduados')
-          .select('id')
-          .eq('id', user.id)
-          .maybeSingle();
-
-      // ========================================================
-      // DATOS DEL GRADUADO
-      // ========================================================
-
       final datosGraduado = {
         'id': user.id,
         'ci': _ciController.text.trim().isEmpty
@@ -304,16 +309,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : _linkedinController.text.trim(),
       };
 
-      // ========================================================
-      // INSERTAR O ACTUALIZAR
-      // ========================================================
+      final graduadoExiste = await _supabase
+          .from('graduados')
+          .select('id')
+          .eq('id', user.id)
+          .maybeSingle();
 
       if (graduadoExiste == null) {
         await _supabase.from('graduados').insert(datosGraduado);
       } else {
         await _supabase
             .from('graduados')
-            .update(datosGraduado)
+            .update(datosGraduado..remove('id'))
             .eq('id', user.id);
       }
 
@@ -596,7 +603,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: Icons.link,
                     keyboardType: TextInputType.url,
                   ),
-
                   const SizedBox(height: 30),
 
                   // ==========================================================

@@ -5,11 +5,27 @@ class AuthService {
   final SupabaseClient _client;
 
   Future<void> signIn({required String email, required String password}) async {
-    await _client.auth.signInWithPassword(email: email.trim(), password: password);
+    await _client.auth
+        .signInWithPassword(email: email.trim(), password: password);
   }
 
-  Future<String> signUp({required String email, required String password}) async {
-    final response = await _client.auth.signUp(email: email.trim(), password: password);
+  Future<void> requestPasswordReset({
+    required String email,
+    required String redirectTo,
+  }) =>
+      _client.auth.resetPasswordForEmail(
+        email.trim(),
+        redirectTo: redirectTo,
+      );
+
+  Future<void> updatePassword(String password) async {
+    await _client.auth.updateUser(UserAttributes(password: password));
+  }
+
+  Future<String> signUp(
+      {required String email, required String password}) async {
+    final response =
+        await _client.auth.signUp(email: email.trim(), password: password);
     if (response.session == null) {
       return 'Cuenta creada. Revisa tu correo si la confirmación está habilitada.';
     }

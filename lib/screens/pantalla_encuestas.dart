@@ -71,10 +71,7 @@ class _SurveysScreenState extends State<SurveysScreen> {
 
       final rolNormalizado = _rol.trim().toUpperCase();
 
-      _esAdministrador = rolNormalizado == 'ADMINISTRADOR' ||
-          rolNormalizado == 'SUPER_ADMIN' ||
-          rolNormalizado == 'SUPER ADMIN' ||
-          rolNormalizado == 'SUPERADMIN';
+      _esAdministrador = rolNormalizado == 'SUPER_ADMIN';
 
       debugPrint('Rol actual: $_rol');
       debugPrint('¿Es administrador?: $_esAdministrador');

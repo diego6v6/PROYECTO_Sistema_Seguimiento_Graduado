@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../auth/servicio_roles.dart';
+
 class RecommendationsScreen extends StatefulWidget {
   const RecommendationsScreen({super.key});
 
@@ -16,6 +18,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
 
   bool _cargando = true;
   bool _enviando = false;
+  bool _esSuperAdmin = false;
 
   @override
   void initState() {
@@ -47,7 +50,22 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
         throw Exception('No hay un usuario autenticado.');
       }
 
-      final resultado = await _supabase.from('recomendaciones').select('''
+      final rol = await RoleService(_supabase).currentRole();
+      final esSuperAdmin = rol == 'SUPER_ADMIN';
+      final resultado = esSuperAdmin
+          ? await _supabase.from('recomendaciones').select('''
+            id,
+            id_graduado,
+            mensaje,
+            fecha,
+            estado,
+            respuesta_admin,
+            id_usuario_revisor,
+            fecha_revision,
+            created_at,
+            updated_at
+          ''').order('created_at', ascending: false)
+          : await _supabase.from('recomendaciones').select('''
             id,
             id_graduado,
             mensaje,
@@ -64,6 +82,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
 
       setState(() {
         _recomendaciones = List<Map<String, dynamic>>.from(resultado);
+        _esSuperAdmin = esSuperAdmin;
         _cargando = false;
       });
     } catch (e) {
@@ -87,6 +106,22 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
   // ==========================================================================
 
   Future<bool> _enviarRecomendacion(String mensaje) async {
+    try {
+      if (await RoleService(_supabase).currentRole() == 'SUPER_ADMIN') {
+        _mostrarMensaje(
+          'El acceso móvil de SUPER_ADMIN es de solo consulta para recomendaciones.',
+          esError: true,
+        );
+        return false;
+      }
+    } catch (_) {
+      _mostrarMensaje(
+        'No se pudo validar tu rol. Inicia sesión nuevamente.',
+        esError: true,
+      );
+      return false;
+    }
+
     final texto = mensaje.trim();
 
     if (texto.isEmpty) {
@@ -138,7 +173,6 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
       await _supabase.from('recomendaciones').insert({
         'id_graduado': user.id,
         'mensaje': texto,
-        'estado': 'PENDIENTE',
       });
 
       _mensajeController.clear();
@@ -511,15 +545,13 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
       // BOTÓN NUEVA RECOMENDACIÓN
       // ----------------------------------------------------------------------
 
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _enviando ? null : _mostrarFormulario,
-        icon: const Icon(
-          Icons.add,
-        ),
-        label: const Text(
-          'Nueva',
-        ),
-      ),
+      floatingActionButton: _cargando || _esSuperAdmin
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _enviando ? null : _mostrarFormulario,
+              icon: const Icon(Icons.add),
+              label: const Text('Nueva'),
+            ),
 
       // ----------------------------------------------------------------------
       // CONTENIDO
@@ -533,7 +565,8 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
               onRefresh: _cargarRecomendaciones,
               child: _recomendaciones.isEmpty
                   ? _SinRecomendaciones(
-                      onNueva: _mostrarFormulario,
+                      onNueva: _esSuperAdmin ? null : _mostrarFormulario,
+                      esSuperAdmin: _esSuperAdmin,
                     )
                   : ListView.builder(
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -767,9 +800,11 @@ class _EstadoChip extends StatelessWidget {
 class _SinRecomendaciones extends StatelessWidget {
   const _SinRecomendaciones({
     required this.onNueva,
+    required this.esSuperAdmin,
   });
 
-  final VoidCallback onNueva;
+  final VoidCallback? onNueva;
+  final bool esSuperAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -785,7 +820,9 @@ class _SinRecomendaciones extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Text(
-          'No tienes recomendaciones',
+          esSuperAdmin
+              ? 'No hay recomendaciones registradas'
+              : 'No tienes recomendaciones',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
@@ -793,24 +830,28 @@ class _SinRecomendaciones extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Puedes enviar una sugerencia para ayudar a mejorar el sistema de seguimiento a graduados.',
+          esSuperAdmin
+              ? 'No hay recomendaciones disponibles para consultar.'
+              : 'Puedes enviar una sugerencia para ayudar a mejorar el sistema de seguimiento a graduados.',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Colors.grey.shade600,
               ),
         ),
-        const SizedBox(height: 25),
-        Center(
-          child: ElevatedButton.icon(
-            onPressed: onNueva,
-            icon: const Icon(
-              Icons.add,
-            ),
-            label: const Text(
-              'Enviar recomendación',
+        if (onNueva != null) ...[
+          const SizedBox(height: 25),
+          Center(
+            child: ElevatedButton.icon(
+              onPressed: onNueva,
+              icon: const Icon(
+                Icons.add,
+              ),
+              label: const Text(
+                'Enviar recomendación',
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }

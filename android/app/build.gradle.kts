@@ -44,7 +44,14 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                // Keep locally built release APKs installable when no private release key is configured.
+                // Configure android/key.properties for APKs intended for publication or upgrades.
+                signingConfig = signingConfigs.getByName("debug")
+                logger.warn("Release APK is signed with the debug key; configure android/key.properties for publication.")
+            }
         }
     }
 }

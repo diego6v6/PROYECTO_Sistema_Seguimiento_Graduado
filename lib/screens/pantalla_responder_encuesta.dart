@@ -68,11 +68,6 @@ class _AnswerSurveyScreenState extends State<AnswerSurveyScreen> {
         );
       }
 
-      debugPrint('==========================================');
-      debugPrint('USUARIO AUTH: ${user.id}');
-      debugPrint('ENCUESTA: ${widget.encuestaId}');
-      debugPrint('==========================================');
-
       // ----------------------------------------------------------------------
       // COMPROBAR QUE EL USUARIO ES GRADUADO
       // ----------------------------------------------------------------------
@@ -88,10 +83,6 @@ class _AnswerSurveyScreenState extends State<AnswerSurveyScreen> {
           'El usuario autenticado no tiene un registro en la tabla graduados.',
         );
       }
-
-      debugPrint(
-        'GRADUADO EN BD: ${graduado['id']}',
-      );
 
       // ----------------------------------------------------------------------
       // CARGAR ENCUESTA
@@ -118,10 +109,6 @@ class _AnswerSurveyScreenState extends State<AnswerSurveyScreen> {
           'La encuesta no existe o no tienes permiso para verla.',
         );
       }
-
-      debugPrint(
-        'ENCUESTA CARGADA: $encuesta',
-      );
 
       // ----------------------------------------------------------------------
       // COMPROBAR ESTADO DE ENCUESTA
@@ -275,10 +262,6 @@ class _AnswerSurveyScreenState extends State<AnswerSurveyScreen> {
 
         final estado = respuestaExistente['estado']?.toString();
 
-        debugPrint(
-          'RESPUESTA EXISTENTE: $respuestaExistente',
-        );
-
         if (respuestaId != null) {
           _respuestaEncuestaId = respuestaId;
         }
@@ -304,15 +287,7 @@ class _AnswerSurveyScreenState extends State<AnswerSurveyScreen> {
 
         _cargando = false;
       });
-    } catch (e, stackTrace) {
-      debugPrint(
-        'ERROR AL CARGAR ENCUESTA: $e',
-      );
-
-      debugPrint(
-        stackTrace.toString(),
-      );
-
+    } catch (e) {
       if (!mounted) return;
 
       setState(() {
@@ -512,24 +487,11 @@ class _AnswerSurveyScreenState extends State<AnswerSurveyScreen> {
     // CREAR BORRADOR
     // ------------------------------------------------------------------------
 
-    debugPrint(
-      'CREANDO RESPUESTA_ENCUESTA',
-    );
-
-    debugPrint(
-      'id_encuesta: ${widget.encuestaId}',
-    );
-
-    debugPrint(
-      'id_graduado: ${user.id}',
-    );
-
     final respuesta = await _supabase
         .from('respuestas_encuesta')
         .insert({
           'id_encuesta': widget.encuestaId,
           'id_graduado': user.id,
-          'estado': 'BORRADOR',
         })
         .select('id, estado')
         .single();
@@ -543,10 +505,6 @@ class _AnswerSurveyScreenState extends State<AnswerSurveyScreen> {
     }
 
     _respuestaEncuestaId = id;
-
-    debugPrint(
-      'RESPUESTA CREADA: $id',
-    );
 
     return id;
   }
@@ -656,14 +614,8 @@ class _AnswerSurveyScreenState extends State<AnswerSurveyScreen> {
       // COMPLETAR ENCUESTA
       // ----------------------------------------------------------------------
 
-      debugPrint(
-        'MARCANDO RESPUESTA COMO COMPLETADA: '
-        '$respuestaEncuestaId',
-      );
-
       await _supabase.from('respuestas_encuesta').update({
         'estado': 'COMPLETADA',
-        'fecha_respuesta': DateTime.now().toIso8601String(),
       }).eq(
         'id',
         respuestaEncuestaId,
@@ -689,27 +641,7 @@ class _AnswerSurveyScreenState extends State<AnswerSurveyScreen> {
           true,
         );
       }
-    } catch (e, stackTrace) {
-      debugPrint(
-        '==========================================',
-      );
-
-      debugPrint(
-        'ERROR AL ENVIAR ENCUESTA',
-      );
-
-      debugPrint(
-        e.toString(),
-      );
-
-      debugPrint(
-        stackTrace.toString(),
-      );
-
-      debugPrint(
-        '==========================================',
-      );
-
+    } catch (e) {
       if (mounted) {
         _mostrarMensaje(
           e.toString().replaceFirst(

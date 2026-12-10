@@ -14,7 +14,7 @@ class AuthController extends ChangeNotifier {
 
   bool get esSuperAdmin => _rol == 'SUPER_ADMIN';
 
-  bool get esAdministrador => _rol == 'ADMINISTRADOR' || _rol == 'SUPER_ADMIN';
+  bool get esAdministrador => _rol == 'SUPER_ADMIN';
 
   Future<void> cargarRol() async {
     _cargando = true;

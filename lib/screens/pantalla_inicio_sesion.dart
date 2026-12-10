@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../services/servicio_autenticacion.dart';
+import '../services/servicio_bloqueo_inicio_sesion.dart';
+import 'pantalla_recuperar_contrasena.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.allowRegistration = true});
+
+  final bool allowRegistration;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -20,12 +26,102 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
 
   String? _message;
+  final _lockService = LoginLockDisplayService();
+  Timer? _lockTimer;
+  DateTime? _lockUntil;
+  int _secondsRemaining = 0;
+  int _lockLookupId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshLock();
+  }
 
   @override
   void dispose() {
+    _lockTimer?.cancel();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _refreshLock() async {
+    final lookupId = ++_lockLookupId;
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      _lockTimer?.cancel();
+      if (mounted)
+        setState(() {
+          _lockUntil = null;
+          _secondsRemaining = 0;
+        });
+      return;
+    }
+    final until = await _lockService.readLock(email);
+    if (!mounted || lookupId != _lockLookupId) return;
+    _startCountdown(until);
+  }
+
+  void _startCountdown(DateTime? until) {
+    _lockTimer?.cancel();
+    if (until == null) {
+      setState(() {
+        _lockUntil = null;
+        _secondsRemaining = 0;
+      });
+      return;
+    }
+    void tick() {
+      if (!mounted) return;
+      final remaining = until.difference(DateTime.now()).inSeconds;
+      setState(() {
+        _lockUntil = remaining > 0 ? until : null;
+        _secondsRemaining = remaining > 0 ? remaining : 0;
+      });
+      if (remaining <= 0) {
+        _lockTimer?.cancel();
+        _lockService.clear(_emailController.text);
+      }
+    }
+
+    tick();
+    if (until.isAfter(DateTime.now())) {
+      _lockTimer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
+    }
+  }
+
+  Future<void> _recordSignInFailure(AuthException exception) async {
+    final email = _emailController.text.trim();
+    final marker = RegExp(r'LOGIN_TEMPORARILY_BLOCKED_UNTIL:(\d{13})')
+        .firstMatch(exception.message);
+    DateTime? serverLockUntil;
+    if (marker != null) {
+      final milliseconds = int.tryParse(marker.group(1)!);
+      if (milliseconds != null) {
+        serverLockUntil = DateTime.fromMillisecondsSinceEpoch(milliseconds);
+      }
+    }
+
+    if (serverLockUntil != null) {
+      final until = await _lockService.recordFailedAttempt(
+        email,
+        serverLockUntil: serverLockUntil,
+      );
+      if (mounted) _startCountdown(until);
+      return;
+    }
+
+    if (exception.statusCode == '400' || exception.statusCode == '401') {
+      final until = await _lockService.recordFailedAttempt(email);
+      if (mounted && until != null) _startCountdown(until);
+    }
+  }
+
+  String get _remainingLabel {
+    final minutes = (_secondsRemaining ~/ 60).toString().padLeft(2, '0');
+    final seconds = (_secondsRemaining % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
   }
 
   Future<void> _submit() async {
@@ -59,17 +155,21 @@ class _LoginScreenState extends State<LoginScreen> {
           email: _emailController.text.trim(),
           password: _passwordController.text,
         );
+        await _lockService.clear(_emailController.text);
       }
-    } on AuthException catch (e) {
+    } on AuthException catch (exception) {
+      if (!_register) await _recordSignInFailure(exception);
       if (mounted) {
         setState(() {
-          _message = e.message;
+          _message =
+              'No se pudo completar la autenticación. Verifica tus datos e inténtalo nuevamente.';
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
-          _message = 'Error: $e';
+          _message =
+              'Ocurrió un error al procesar la solicitud. Inténtalo nuevamente.';
         });
       }
     } finally {
@@ -184,6 +284,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       TextFormField(
                         controller: _emailController,
+                        onChanged: (_) => _refreshLock(),
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
@@ -292,8 +393,16 @@ class _LoginScreenState extends State<LoginScreen> {
                             return 'Ingresa tu contraseña';
                           }
 
-                          if (value.length < 6) {
-                            return 'Mínimo 6 caracteres';
+                          if (_register && value.length < 12) {
+                            return 'Usa al menos 12 caracteres';
+                          }
+
+                          if (_register &&
+                              (!RegExp(r'[A-Z]').hasMatch(value) ||
+                                  !RegExp(r'[a-z]').hasMatch(value) ||
+                                  !RegExp(r'\d').hasMatch(value) ||
+                                  !RegExp(r'[^A-Za-z0-9]').hasMatch(value))) {
+                            return 'Incluye mayúscula, minúscula, número y símbolo';
                           }
 
                           return null;
@@ -304,6 +413,33 @@ class _LoginScreenState extends State<LoginScreen> {
                       // MENSAJE DE ERROR / INFORMACIÓN
                       // =====================================================
 
+                      if (!_register) ...[
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            const RecoverPasswordScreen(),
+                                      ),
+                                    ),
+                            child: const Text('¿Olvidaste tu contraseña?'),
+                          ),
+                        ),
+                      ],
+                      if (_lockUntil != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          'Se alcanzó el límite de intentos. Vuelve a intentar en $_remainingLabel.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: colors.error,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                       if (_message != null) ...[
                         const SizedBox(height: 16),
                         Container(
@@ -344,7 +480,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       SizedBox(
                         height: 52,
                         child: FilledButton(
-                          onPressed: _busy ? null : _submit,
+                          onPressed: _busy || (!_register && _lockUntil != null)
+                              ? null
+                              : _submit,
                           style: FilledButton.styleFrom(
                             backgroundColor: colors.primary,
                             foregroundColor: Colors.white,
@@ -377,14 +515,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       // REGISTRO
                       // =====================================================
 
-                      TextButton(
-                        onPressed: _busy ? null : _toggleRegister,
-                        child: Text(
-                          _register
-                              ? 'Ya tengo una cuenta'
-                              : 'Crear una cuenta',
+                      if (widget.allowRegistration)
+                        TextButton(
+                          onPressed: _busy ? null : _toggleRegister,
+                          child: Text(
+                            _register
+                                ? 'Ya tengo una cuenta'
+                                : 'Crear una cuenta',
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

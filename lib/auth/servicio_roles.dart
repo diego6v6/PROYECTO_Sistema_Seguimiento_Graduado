@@ -10,11 +10,11 @@ class RoleService {
     }
     final result = await _client.rpc('obtener_rol_usuario');
     final role = result?.toString().trim().toUpperCase() ?? '';
-    if (!{'SUPER_ADMIN', 'ADMINISTRADOR', 'GRADUADO'}.contains(role)) {
+    if (!{'SUPER_ADMIN', 'GRADUADO'}.contains(role)) {
       throw StateError('No se encontró un rol válido para esta cuenta.');
     }
     return role;
   }
 
-  bool isAdmin(String role) => role == 'SUPER_ADMIN' || role == 'ADMINISTRADOR';
+  bool isAdmin(String role) => role == 'SUPER_ADMIN';
 }

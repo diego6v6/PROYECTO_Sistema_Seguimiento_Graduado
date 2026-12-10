@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../auth/servicio_roles.dart';
+
 class CreateSurveyScreen extends StatefulWidget {
   const CreateSurveyScreen({super.key});
 
@@ -19,8 +21,30 @@ class _CreateSurveyScreenState extends State<CreateSurveyScreen> {
 
   bool _estado = true;
   bool _guardando = false;
+  bool _validandoPermiso = true;
+  bool _autorizado = false;
 
   final List<_PreguntaFormulario> _preguntas = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _validarPermiso();
+  }
+
+  Future<void> _validarPermiso() async {
+    var autorizado = false;
+    try {
+      autorizado = await RoleService(_supabase).currentRole() == 'SUPER_ADMIN';
+    } catch (_) {
+      autorizado = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _autorizado = autorizado;
+      _validandoPermiso = false;
+    });
+  }
 
   // ==========================================================================
   // TIPOS PERMITIDOS POR chk_tipo_pregunta
@@ -235,6 +259,23 @@ class _CreateSurveyScreenState extends State<CreateSurveyScreen> {
     if (_guardando) {
       return;
     }
+
+    try {
+      if (await RoleService(_supabase).currentRole() != 'SUPER_ADMIN') {
+        _mostrarMensaje(
+          'Solo SUPER_ADMIN puede crear encuestas.',
+          esError: true,
+        );
+        return;
+      }
+    } catch (_) {
+      _mostrarMensaje(
+        'No se pudo validar tu rol. Inicia sesión nuevamente.',
+        esError: true,
+      );
+      return;
+    }
+    if (!mounted) return;
 
     FocusScope.of(context).unfocus();
 
@@ -611,6 +652,39 @@ class _CreateSurveyScreenState extends State<CreateSurveyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_validandoPermiso) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (!_autorizado) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Crear encuesta')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline, size: 48),
+                const SizedBox(height: 16),
+                const Text(
+                  'Solo SUPER_ADMIN puede crear encuestas.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  child: const Text('Volver'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(

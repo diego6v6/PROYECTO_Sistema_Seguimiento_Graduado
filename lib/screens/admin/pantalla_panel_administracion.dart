@@ -1095,10 +1095,12 @@ class _SecurityNotice extends StatelessWidget {
             Expanded(
               child: Text(
                 'Las operaciones administrativas sensibles, '
-                'como cambios de rol, deben validarse también '
-                'en Supabase mediante políticas RLS y funciones '
-                'seguras. Ocultar una opción en Flutter no sustituye '
-                'la autorización del servidor.',
+                'como la asignación y modificación de roles de usuario, '
+                'cuentan con mecanismos de validación y autorización '
+                'en Supabase mediante políticas de seguridad RLS '
+                'y funciones seguras. Además, las acciones administrativas '
+                'relevantes quedan registradas en el módulo de auditoría '
+                'para facilitar su seguimiento y control.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),

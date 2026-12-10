@@ -32,6 +32,7 @@ class _GestionRolesScreenState extends State<GestionRolesScreen> {
       final resultadoRoles = await supabase
           .from('roles')
           .select('id, nombre, descripcion')
+          .inFilter('nombre', ['SUPER_ADMIN', 'GRADUADO'])
           .order('nombre');
 
       final resultadoUsuarios = await supabase
@@ -52,11 +53,11 @@ class _GestionRolesScreenState extends State<GestionRolesScreen> {
         );
         cargando = false;
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
 
       setState(() {
-        error = e.toString();
+        error = 'No se pudieron cargar los usuarios. Inténtalo nuevamente.';
         cargando = false;
       });
     }
@@ -143,12 +144,12 @@ class _GestionRolesScreenState extends State<GestionRolesScreen> {
       );
 
       await cargarDatos();
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('No se pudo cambiar el rol: $e'),
+          content: Text('No se pudo cambiar el rol. Verifica tus permisos e inténtalo nuevamente.'),
         ),
       );
     }

@@ -65,7 +65,7 @@ class _AdminRecommendationsScreenState
         nombreRol = roles['nombre']?.toString();
       }
 
-      if (nombreRol != 'SUPER_ADMIN' && nombreRol != 'ADMINISTRADOR') {
+      if (nombreRol != 'SUPER_ADMIN') {
         if (mounted) {
           setState(() {
             _autorizado = false;

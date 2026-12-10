@@ -48,3 +48,19 @@ coverage/
 .DS_Store
 
 
+
+# Archivos y documentación que no se deben subir
+test/security/seg_07_privilegios_static_test.dart
+
+# Documentación privada del proyecto
+DOCUMENTACION_PROYECTO/
+docs/INFORME_SEGURIDAD.md
+docs/INFORME_SEPARACION_ANDROID_WEB.md
+docs/RECUPERACION_Y_BLOQUEO_AUTH.md
+
+# Pruebas de Supabase
+supabase/tests/
+
+# Archivos de configuración y servicios de Supabase
+supabase/05_profile_self_service.sql
+supabase/config.toml

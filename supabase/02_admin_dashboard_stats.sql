@@ -4,12 +4,12 @@ create or replace function public.obtener_estadisticas_dashboard_admin()
 returns jsonb
 language plpgsql
 security invoker
-set search_path = public
+set search_path = ''
 as $$
 declare
   resultado jsonb;
 begin
-  if public.obtener_rol_usuario() not in ('SUPER_ADMIN', 'ADMINISTRADOR') then
+  if public.obtener_rol_usuario() is distinct from 'SUPER_ADMIN' then
     raise exception 'No tienes permisos para consultar las estadísticas administrativas';
   end if;
 

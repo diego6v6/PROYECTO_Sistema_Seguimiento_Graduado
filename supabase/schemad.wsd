@@ -1,199 +1,188 @@
+
 @startuml
 
-title Diagrama Entidad-Relación - Sistema de Seguimiento a Graduados
+title Diagrama de Clases - Sistema de Seguimiento a Graduados
 
-hide methods
-hide stereotypes
-
+skinparam classAttributeIconSize 0
 skinparam linetype ortho
-skinparam entity {
+skinparam class {
     BackgroundColor #F8F9FA
     BorderColor #343A40
     FontColor #212529
 }
 
+hide empty methods
+
 ' ============================================================
 ' ROLES Y USUARIOS
 ' ============================================================
 
-entity "roles" as roles {
-    * id : bigint <<PK>>
-    --
-    nombre : varchar(30) <<UK>>
-    descripcion : varchar(200)
-    created_at : timestamptz
+class Rol {
+    - id : Long
+    - nombre : String
+    - descripcion : String
+    - created_at : DateTime
 }
 
-entity "perfiles" as perfiles {
-    * id : uuid <<PK, FK>>
-    --
-    id_rol : bigint <<FK>>
-    nombres : varchar(100)
-    apellidos : varchar(100)
-    telefono : varchar(30)
-    estado : boolean
-    created_at : timestamptz
-    updated_at : timestamptz
+class Perfil {
+    - id : UUID
+    - id_rol : Long
+    - nombres : String
+    - apellidos : String
+    - telefono : String
+    - estado : Boolean
+    - created_at : DateTime
+    - updated_at : DateTime
 }
 
-entity "graduados" as graduados {
-    * id : uuid <<PK, FK>>
-    --
-    ci : varchar(30) <<UK>>
-    fecha_nacimiento : date
-    año_ingreso : integer
-    año_egreso : integer
-    año_titulacion : integer
-    modalidad_titulacion : varchar(100)
-    ciudad : varchar(100)
-    departamento : varchar(100)
-    direccion : varchar(255)
-    linkedin : varchar(255)
-    created_at : timestamptz
-    updated_at : timestamptz
+class Graduado {
+    - id : UUID
+    - ci : String
+    - fecha_nacimiento : Date
+    - año_ingreso : Integer
+    - año_egreso : Integer
+    - año_titulacion : Integer
+    - modalidad_titulacion : String
+    - ciudad : String
+    - departamento : String
+    - direccion : String
+    - linkedin : String
+    - created_at : DateTime
+    - updated_at : DateTime
 }
 
 ' ============================================================
 ' ENCUESTAS
 ' ============================================================
 
-entity "encuestas" as encuestas {
-    * id : uuid <<PK>>
-    --
-    titulo : varchar(200)
-    descripcion : text
-    fecha_inicio : date
-    fecha_fin : date
-    estado : boolean
-    id_usuario_creador : uuid <<FK>>
-    created_at : timestamptz
-    updated_at : timestamptz
+class Encuesta {
+    - id : UUID
+    - titulo : String
+    - descripcion : Text
+    - fecha_inicio : Date
+    - fecha_fin : Date
+    - estado : Boolean
+    - id_usuario_creador : UUID
+    - created_at : DateTime
+    - updated_at : DateTime
 }
 
-entity "preguntas" as preguntas {
-    * id : uuid <<PK>>
-    --
-    id_encuesta : uuid <<FK>>
-    pregunta : text
-    tipo : varchar(30)
-    obligatoria : boolean
-    orden : integer
-    valor_minimo : integer
-    valor_maximo : integer
-    etiqueta_minimo : varchar(100)
-    etiqueta_maximo : varchar(100)
-    created_at : timestamptz
+class Pregunta {
+    - id : UUID
+    - id_encuesta : UUID
+    - pregunta : Text
+    - tipo : String
+    - obligatoria : Boolean
+    - orden : Integer
+    - valor_minimo : Integer
+    - valor_maximo : Integer
+    - etiqueta_minimo : String
+    - etiqueta_maximo : String
+    - created_at : DateTime
 }
 
-entity "opciones_pregunta" as opciones {
-    * id : uuid <<PK>>
-    --
-    id_pregunta : uuid <<FK>>
-    opcion : varchar(255)
-    orden : integer
-    created_at : timestamptz
+class OpcionPregunta {
+    - id : UUID
+    - id_pregunta : UUID
+    - opcion : String
+    - orden : Integer
+    - created_at : DateTime
 }
 
 ' ============================================================
 ' RESPUESTAS
 ' ============================================================
 
-entity "respuestas_encuesta" as respuestas_encuesta {
-    * id : uuid <<PK>>
-    --
-    id_encuesta : uuid <<FK>>
-    id_graduado : uuid <<FK>>
-    fecha_respuesta : timestamptz
-    estado : varchar(20)
-    created_at : timestamptz
-    updated_at : timestamptz
+class RespuestaEncuesta {
+    - id : UUID
+    - id_encuesta : UUID
+    - id_graduado : UUID
+    - fecha_respuesta : DateTime
+    - estado : String
+    - created_at : DateTime
+    - updated_at : DateTime
 }
 
-entity "respuestas" as respuestas {
-    * id : uuid <<PK>>
-    --
-    id_respuesta_encuesta : uuid <<FK>>
-    id_pregunta : uuid <<FK>>
-    respuesta_texto : text
-    id_opcion : uuid <<FK>>
-    created_at : timestamptz
-    updated_at : timestamptz
+class Respuesta {
+    - id : UUID
+    - id_respuesta_encuesta : UUID
+    - id_pregunta : UUID
+    - respuesta_texto : Text
+    - id_opcion : UUID
+    - created_at : DateTime
+    - updated_at : DateTime
 }
 
-entity "respuestas_opciones" as respuestas_opciones {
-    * id : uuid <<PK>>
-    --
-    id_respuesta : uuid <<FK>>
-    id_opcion : uuid <<FK>>
-    created_at : timestamptz
+class RespuestaOpcion {
+    - id_respuesta : UUID
+    - id_opcion : UUID
+    - created_at : DateTime
 }
 
 ' ============================================================
 ' RECOMENDACIONES
 ' ============================================================
 
-entity "recomendaciones" as recomendaciones {
-    * id : uuid <<PK>>
-    --
-    id_graduado : uuid <<FK>>
-    mensaje : text
-    fecha : timestamptz
-    estado : varchar(30)
-    respuesta_admin : text
-    id_usuario_revisor : uuid <<FK>>
-    fecha_revision : timestamptz
-    created_at : timestamptz
-    updated_at : timestamptz
+class Recomendacion {
+    - id : UUID
+    - id_graduado : UUID
+    - mensaje : Text
+    - fecha : DateTime
+    - estado : String
+    - respuesta_admin : Text
+    - id_usuario_revisor : UUID
+    - fecha_revision : DateTime
+    - created_at : DateTime
+    - updated_at : DateTime
 }
 
 ' ============================================================
-' AUDITORÍA
+' AUDITORIA
 ' ============================================================
 
-entity "auditoria" as auditoria {
-    * id : bigint <<PK>>
-    --
-    id_usuario : uuid <<FK>>
-    accion : varchar(100)
-    tabla_afectada : varchar(100)
-    id_registro : varchar(100)
-    descripcion : text
-    ip : varchar(50)
-    fecha : timestamptz
+class Auditoria {
+    - id : Long
+    - id_usuario : UUID
+    - accion : String
+    - tabla_afectada : String
+    - id_registro : String
+    - descripcion : Text
+    - ip : String
+    - fecha : DateTime
 }
 
 ' ============================================================
-' RELACIONES
+' RELACIONES ENTRE CLASES
 ' ============================================================
 
-roles ||--o{ perfiles : "asigna"
+Rol "1" -- "0..*" Perfil : asigna
 
-perfiles ||--o| graduados : "corresponde a"
+Perfil "1" -- "0..1" Graduado : corresponde a
 
-perfiles ||--o{ encuestas : "crea"
+Perfil "1" -- "0..*" Encuesta : crea
 
-encuestas ||--o{ preguntas : "contiene"
+Encuesta "1" *-- "0..*" Pregunta : contiene
 
-preguntas ||--o{ opciones : "tiene"
+Pregunta "1" *-- "0..*" OpcionPregunta : tiene
 
-encuestas ||--o{ respuestas_encuesta : "recibe"
+Encuesta "1" -- "0..*" RespuestaEncuesta : recibe
 
-graduados ||--o{ respuestas_encuesta : "responde"
+Graduado "1" -- "0..*" RespuestaEncuesta : responde
 
-respuestas_encuesta ||--o{ respuestas : "contiene"
+RespuestaEncuesta "1" *-- "0..*" Respuesta : contiene
 
-preguntas ||--o{ respuestas : "es respondida"
+Pregunta "1" -- "0..*" Respuesta : es respondida
 
-opciones ||--o{ respuestas : "selección"
+OpcionPregunta "1" -- "0..*" Respuesta : seleccion
 
-respuestas ||--o{ respuestas_opciones : "contiene"
+Respuesta "1" *-- "0..*" RespuestaOpcion : contiene
 
-opciones ||--o{ respuestas_opciones : "seleccionada"
+OpcionPregunta "1" -- "0..*" RespuestaOpcion : seleccionada
 
-graduados ||--o{ recomendaciones : "envía"
+Graduado "1" -- "0..*" Recomendacion : envia
 
-perfiles ||--o{ recomendaciones : "revisa"
+Perfil "0..1" -- "0..*" Recomendacion : revisa
 
-perfiles ||--o{ auditoria : "genera"
+Perfil "0..1" -- "0..*" Auditoria : genera
 
 @enduml

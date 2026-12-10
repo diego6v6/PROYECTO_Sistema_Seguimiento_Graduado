@@ -25,7 +25,10 @@ class ProyectoFinalApp extends StatelessWidget {
           colorSchemeSeed: Colors.indigo,
           useMaterial3: true,
           brightness: Brightness.dark),
-      routes: {'/admin/dashboard': (_) => const AuthGate(dashboardRoute: true)},
+      routes: {
+        '/admin/dashboard': (_) => const AuthGate(dashboardRoute: true),
+        '/password-recovery': (_) => const AuthGate(),
+      },
       home: config.hasSupabaseConfig
           ? const AuthGate()
           : const SetupRequiredScreen(),
